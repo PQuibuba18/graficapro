@@ -1,0 +1,279 @@
+// This is your Prisma schema file
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  admin
+  atendente
+  producao
+  financeiro
+  designer
+}
+
+enum OrderStatus {
+  recebido
+  aguardando_pagamento
+  em_design
+  em_producao
+  finalizado
+  entregue
+  cancelado
+}
+
+enum PaymentMethod {
+  dinheiro
+  cartao_credito
+  cartao_debito
+  pix
+  transferencia
+  cheque
+}
+
+enum DeliveryType {
+  retirada
+  entrega
+}
+
+enum StockMovement {
+  entrada
+  saida
+}
+
+enum ExpenseCategory {
+  material
+  energia
+  salario
+  aluguel
+  manutencao
+  outros
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      Role     @default(atendente)
+  phone     String?
+  avatar    String?
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  orders       Order[]
+  productionJobs ProductionJob[]
+  payments     Payment[]
+  expenses     Expense[]
+
+  @@map("users")
+}
+
+model Client {
+  id           String   @id @default(uuid())
+  name         String
+  email        String?
+  phone        String
+  whatsapp     String?
+  nif          String?
+  street       String?
+  number       String?
+  complement   String?
+  neighborhood String?
+  city         String?
+  state        String?
+  zipCode      String?
+  notes        String?
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  orders Order[]
+
+  @@map("clients")
+}
+
+model Product {
+  id          String   @id @default(uuid())
+  name        String
+  category    String
+  description String?
+  basePrice   Decimal  @db.Decimal(10, 2)
+  avgDays     Int      @default(3)
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  orderItems OrderItem[]
+
+  @@map("products")
+}
+
+model Order {
+  id           String      @id @default(uuid())
+  orderNumber  String      @unique
+  clientId     String
+  userId       String
+  status       OrderStatus @default(recebido)
+  deliveryType DeliveryType @default(retirada)
+  deliveryFee  Decimal?    @db.Decimal(10, 2)
+  deliveryAddress String?
+  totalAmount  Decimal     @db.Decimal(10, 2)
+  signalAmount Decimal?    @db.Decimal(10, 2) @default(0)
+  paidAmount   Decimal     @db.Decimal(10, 2) @default(0)
+  dueDate      DateTime
+  deliveredAt  DateTime?
+  notes        String?
+  artFile      String?
+  priority     Int         @default(0)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  client       Client      @relation(fields: [clientId], references: [id])
+  user         User        @relation(fields: [userId], references: [id])
+  items        OrderItem[]
+  payments     Payment[]
+  productionJob ProductionJob?
+  delivery     Delivery?
+
+  @@map("orders")
+}
+
+model OrderItem {
+  id          String   @id @default(uuid())
+  orderId     String
+  productId   String
+  quantity    Int
+  width       Decimal? @db.Decimal(10, 2)
+  height      Decimal? @db.Decimal(10, 2)
+  material    String?
+  finishing   String?
+  unitPrice   Decimal  @db.Decimal(10, 2)
+  totalPrice  Decimal  @db.Decimal(10, 2)
+  notes       String?
+  createdAt   DateTime @default(now())
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id])
+
+  @@map("order_items")
+}
+
+model Payment {
+  id            String        @id @default(uuid())
+  orderId       String
+  userId        String
+  amount        Decimal       @db.Decimal(10, 2)
+  method        PaymentMethod @default(dinheiro)
+  isSignal      Boolean       @default(false)
+  notes         String?
+  paidAt        DateTime      @default(now())
+  createdAt     DateTime      @default(now())
+
+  order Order @relation(fields: [orderId], references: [id])
+  user  User  @relation(fields: [userId], references: [id])
+
+  @@map("payments")
+}
+
+model Expense {
+  id          String          @id @default(uuid())
+  userId      String
+  description String
+  category    ExpenseCategory @default(outros)
+  amount      Decimal         @db.Decimal(10, 2)
+  date        DateTime        @default(now())
+  notes       String?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("expenses")
+}
+
+model InventoryItem {
+  id          String   @id @default(uuid())
+  name        String
+  category    String
+  unit        String   @default("un")
+  quantity    Decimal  @db.Decimal(10, 3)
+  minQuantity Decimal  @db.Decimal(10, 3)
+  cost        Decimal? @db.Decimal(10, 2)
+  supplier    String?
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  movements InventoryMovement[]
+
+  @@map("inventory_items")
+}
+
+model InventoryMovement {
+  id          String        @id @default(uuid())
+  itemId      String
+  type        StockMovement
+  quantity    Decimal       @db.Decimal(10, 3)
+  reason      String?
+  orderId     String?
+  createdAt   DateTime      @default(now())
+
+  item InventoryItem @relation(fields: [itemId], references: [id])
+
+  @@map("inventory_movements")
+}
+
+model ProductionJob {
+  id          String   @id @default(uuid())
+  orderId     String   @unique
+  assignedTo  String?
+  stage       String   @default("aguardando")
+  priority    Int      @default(0)
+  startedAt   DateTime?
+  completedAt DateTime?
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  order Order @relation(fields: [orderId], references: [id])
+  user  User? @relation(fields: [assignedTo], references: [id])
+
+  @@map("production_jobs")
+}
+
+model Delivery {
+  id          String       @id @default(uuid())
+  orderId     String       @unique
+  type        DeliveryType
+  address     String?
+  fee         Decimal?     @db.Decimal(10, 2)
+  scheduledAt DateTime?
+  deliveredAt DateTime?
+  notes       String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  order Order @relation(fields: [orderId], references: [id])
+
+  @@map("deliveries")
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  title     String
+  message   String
+  type      String   @default("info")
+  read      Boolean  @default(false)
+  userId    String?
+  orderId   String?
+  createdAt DateTime @default(now())
+
+  @@map("notifications")
+}

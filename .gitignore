@@ -1,0 +1,41 @@
+# Dependencies
+backend/node_modules/
+frontend/node_modules/
+.pnp
+.pnp.js
+
+# Build outputs
+backend/dist/ 
+frontend/dist/
+dist-ssr/
+
+# Environment files — NUNCA commitar estes ficheiros
+backend/.env
+frontend/.env
+backend/.env.example
+frontend/.env.example
+
+# Drizzle migrations (opcional — pode commitar se quiser histórico)
+# drizzle/
+
+# Editor
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Vercel
+.vercel/

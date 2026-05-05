@@ -1,0 +1,23 @@
+.order-detail {}
+
+.order-grid {
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  gap: 20px;
+  align-items: start;
+}
+
+.order-overview {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.overview-item { display: flex; flex-direction: column; gap: 4px; }
+.ov-label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+.ov-value { font-size: 1rem; font-weight: 600; color: var(--text-primary); }
+
+@media (max-width: 900px) {
+  .order-grid { grid-template-columns: 1fr; }
+  .order-overview { grid-template-columns: repeat(2, 1fr); }
+}
